@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fill cue · compare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fill-cue.css?v=97">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #f4f4f5; color: #1c1c1c; -webkit-font-smoothing: antialiased; }
+    button { font: inherit; background: none; border: 0; cursor: pointer; color: inherit; }
+    .wrap { width: 1376px; margin: 0 auto; padding: 40px 0 80px; }
+    .back { font-size: 13px; color: #717171; text-decoration: none; }
+    .back:hover { color: #1c1c1c; }
+    h1 { margin-top: 16px; font-size: 28px; font-weight: 600; letter-spacing: -.3px; }
+    .lede { margin-top: 8px; max-width: 760px; font-size: 15px; line-height: 1.55; color: #555; }
+    h2 { font-size: 18px; font-weight: 600; margin: 48px 0 6px; }
+    .h2-sub { font-size: 14px; color: #717171; margin-bottom: 18px; line-height: 1.5; max-width: 860px; }
+
+    /* Controls */
+    .controls {
+      position: sticky; top: 0; z-index: 10; margin: 28px -20px 0; padding: 16px 20px;
+      display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+      background: rgba(244,244,245,.92); backdrop-filter: blur(8px); border-bottom: 1px solid #e4e4e7;
+    }
+    .ctl { display: flex; align-items: center; gap: 10px; }
+    .ctl-label { font-size: 12px; font-weight: 500; color: #717171; }
+    .chips { display: flex; gap: 6px; }
+    .chip { padding: 7px 12px; border-radius: 100px; background: #fff; border: 1px solid #e4e4e7; font-size: 13px; font-weight: 500; }
+    .chip[aria-pressed="true"] { background: #1c1c1c; border-color: #1c1c1c; color: #fff; }
+    .count { width: 132px; font-size: 13px; color: #555; font-variant-numeric: tabular-nums; }
+    .count b { color: #1c1c1c; font-weight: 600; }
+    input[type=range] { width: 260px; accent-color: #7a5cfa; }
+    .btn { padding: 7px 12px; border-radius: 100px; background: #fff; border: 1px solid #e4e4e7; font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .btn:hover { background: #fafafa; }
+    .btn.play[aria-pressed="true"] { background: #7a5cfa; border-color: #7a5cfa; color: #fff; }
+
+    /* Live footers, stacked so they're compared at their real width */
+    .live { display: flex; flex-direction: column; gap: 20px; margin-top: 28px; }
+    .live-row { display: grid; grid-template-columns: 300px 1024px; gap: 40px; align-items: center; }
+    .opt-name { font-size: 15px; font-weight: 600; }
+    .opt-name span { color: #a1a1aa; font-weight: 500; margin-right: 6px; }
+    .opt-what { margin-top: 4px; font-size: 13px; line-height: 1.5; color: #717171; }
+    .foot { position: relative; width: 1024px; height: 80px; background: #fff; border: 1px solid #e4e4e7; border-radius: 0 0 20px 20px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+    .foot .cue { position: absolute; left: 32px; right: 308px; top: 50%; transform: translateY(-50%); }
+    .approve {
+      position: absolute; right: 32px; top: 50%; transform: translateY(-50%);
+      height: 48px; padding: 10px 32px 10px 40px; border-radius: 100px; background: #7a5cfa;
+      display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; color: #fff; white-space: nowrap;
+    }
+    .approve.off { opacity: .5; }
+
+    /* Every case */
+    .matrix { display: grid; grid-template-columns: 236px repeat(3, 1fr); background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; overflow: hidden; }
+    .mh { padding: 14px 20px; font-size: 12px; font-weight: 600; color: #717171; text-transform: uppercase; letter-spacing: .5px; background: #fafafa; border-bottom: 1px solid #ececf0; }
+    .mc { padding: 22px 20px; border-bottom: 1px solid #f0f0f2; display: flex; align-items: center; min-height: 96px; }
+    .mc.case { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; background: #fcfcfc; border-right: 1px solid #f0f0f2; }
+    .case-title { font-size: 14px; font-weight: 600; }
+    .case-n { font-size: 12px; color: #717171; font-variant-numeric: tabular-nums; }
+    .case-feel { font-size: 12px; line-height: 1.45; color: #555; margin-top: 2px; }
+    .matrix .cue-meter { width: 100%; max-width: 340px; }
+    .matrix .cr-row { flex-wrap: wrap; row-gap: 8px; }
+    .matrix .cr-track { width: 180px; }
+    .matrix .cr-title { white-space: normal; }
+
+    /* Notes */
+    .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .note { background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; padding: 22px 24px; }
+    .note h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+    .note h4 { font-size: 12px; font-weight: 600; color: #717171; text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 6px; }
+    .note li { font-size: 13px; line-height: 1.55; color: #3f3f46; margin-left: 16px; margin-bottom: 4px; }
+    .shared { margin-top: 20px; background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; padding: 22px 24px; }
+    .shared li { font-size: 13px; line-height: 1.6; color: #3f3f46; margin-left: 16px; margin-bottom: 6px; }
+    .shared b { color: #1c1c1c; }
+    .zones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .zone { font-size: 12px; padding: 4px 10px; border-radius: 100px; background: #f4f4f5; color: #3f3f46; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../index.html">← Back to the prototype</a>
+  <h1>Fill cue: three ways to push for more creators</h1>
+  <p class="lede">Each cue tells the brand how likely their campaign is to fill, but never shows a minimum they could stop at.
+    All three run on the same hidden math, so at any count they agree. Move the slider, or press Play to watch someone remove creators one at a time.</p>
+
+  <div class="controls">
+    <div class="ctl"><span class="ctl-label">Pool</span>
+      <div class="chips" id="pools">
+        <button class="chip" data-pool="75">75 found</button>
+        <button class="chip" data-pool="62">Small pool · 62</button>
+        <button class="chip" data-pool="110">Large pool · 110</button>
+      </div>
+    </div>
+    <div class="ctl"><span class="ctl-label">Approved</span>
+      <input type="range" id="slider" min="0" max="75" value="75">
+      <span class="count"><b id="countA">75</b> of <span id="countP">75</span></span>
+    </div>
+    <div class="ctl">
+      <button class="btn" id="minus">− Not a fit</button>
+      <button class="btn" id="plus">+ Undo</button>
+      <button class="btn play" id="play" aria-pressed="false">▶ Play</button>
+      <button class="btn" id="reset">Keep everyone</button>
+    </div>
+  </div>
+
+  <div class="live">
+    <div class="live-row">
+      <div><p class="opt-name"><span>1</span>Meter</p><p class="opt-what">A strength bar with four equal zones and a word. No numbers, no copy to argue with.</p></div>
+      <div class="foot"><div class="cue" data-live="meter"></div><span class="approve"><span>Approve <span class="js-a">75</span> creators</span> →</span></div>
+    </div>
+    <div class="live-row">
+      <div><p class="opt-name"><span>2</span>Outcome</p><p class="opt-what">One sentence about the campaign, plus what to do next. Talks about their goal: filling 25 spots.</p></div>
+      <div class="foot"><div class="cue" data-live="outcome"></div><span class="approve"><span>Approve <span class="js-a">75</span> creators</span> →</span></div>
+    </div>
+    <div class="live-row">
+      <div><p class="opt-name"><span>5</span>Range</p><p class="opt-what">How many creators will likely join, as a band against the 25-spot line. An outcome number, not a target.</p></div>
+      <div class="foot"><div class="cue" data-live="range"></div><span class="approve"><span>Approve <span class="js-a">75</span> creators</span> →</span></div>
+    </div>
+  </div>
+
+  <h2>Every case, side by side</h2>
+  <p class="h2-sub">The same moment in all three cues. The left column says what the brand should feel and do at that point.</p>
+  <div class="matrix" id="matrix">
+    <div class="mh">Case</div><div class="mh">1 · Meter</div><div class="mh">2 · Outcome</div><div class="mh">5 · Range</div>
+  </div>
+
+  <h2>How each one holds up</h2>
+  <p class="h2-sub">What it does well, and where it could still let a brand settle.</p>
+  <div class="notes">
+    <div class="note">
+      <h3>1 · Meter</h3>
+      <h4>Strong at</h4>
+      <ul>
+        <li>Fastest to read: a bar and one word. Works without reading copy.</li>
+        <li>The bar only fills up when every creator is kept, so even "Excellent" invites them to keep the rest.</li>
+        <li>Each zone gets a quarter of the bar, so removing 5 of 75 visibly costs a whole step.</li>
+      </ul>
+      <h4>Watch out</h4>
+      <ul>
+        <li>Doesn't say what "Good" means or why more helps. Some brands will stop at "Good".</li>
+        <li>Brands may read it as a score to optimize instead of a campaign outcome.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>2 · Outcome</h3>
+      <h4>Strong at</h4>
+      <ul>
+        <li>Talks about what they care about (filling 25 spots), so removal feels like risk, not a rule.</li>
+        <li>Each state says what to do next ("keep a few more", "add back a few").</li>
+        <li>Handles the small-pool case kindly: "You're keeping everyone" instead of a red warning.</li>
+      </ul>
+      <h4>Watch out</h4>
+      <ul>
+        <li>Text only changes at the zone edges, so within a zone removals feel free.</li>
+        <li>More to read. Easy to skim past once it says "Likely to fill".</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>5 · Range</h3>
+      <h4>Strong at</h4>
+      <ul>
+        <li>Moves on almost every removal: the band slides toward the 25-spot line and the numbers count down.</li>
+        <li>Concrete and honest. Brands can see why 70 beats 66: the low end crosses the line.</li>
+      </ul>
+      <h4>Watch out</h4>
+      <ul>
+        <li>Numbers invite math: a brand can find the count where the low end hits 25 and stop there.</li>
+        <li>A range can feel like a promise. If fewer join, we've set the wrong expectation.</li>
+        <li>Hardest to read at a glance: two numbers, a band and a line.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="shared">
+    <h3 style="font-size:15px;font-weight:600;margin-bottom:12px">Shared rules (all three)</h3>
+    <ul>
+      <li><b>One hidden model.</b> With 25 spots, about 38% of invited creators usually join (somewhere between 36% and 41%). The zones fall out of that:</li>
+    </ul>
+    <div class="zones" id="zones"></div>
+    <ul style="margin-top:14px">
+      <li><b>No minimum on screen.</b> The only counts shown are the brand's own count (on the button) and, in Range, the likely joiners.</li>
+      <li><b>Words only change at a zone edge.</b> Inside a zone only the bar or band moves, so the cue doesn't chatter on every click.</li>
+      <li><b>Crossing an edge gets a small beat.</b> Going down: the label slides down and the bar nudges. Going up: it slides up. Loss should feel slightly worse than gain.</li>
+      <li><b>Small pool.</b> If we found fewer creators than the campaign needs, keeping everyone is "Best possible", never a warning. That gap is ours to close, not theirs.</li>
+      <li><b>Zero approved.</b> The cue goes neutral and the Approve button is disabled.</li>
+      <li><b>Leak to know about.</b> Any label that flips at an exact count can be found by trial (remove one, watch). The Meter hides it best, Range the least.</li>
+    </ul>
+  </div>
+</div>
+
+<script src="fill-cue.js?v=97"></script>
+<script>
+  const SPOTS = 25;
+  let pool = 75, a = 75, playT = null;
+
+  const live = [...document.querySelectorAll('[data-live]')];
+  live.forEach(el => FillCue.mount(el, el.dataset.live));
+
+  const slider = document.getElementById('slider');
+  function render(animate = true) {
+    const m = FillCue.model(a, pool, SPOTS);
+    live.forEach(el => FillCue.update(el, m, { animate }));
+    document.querySelectorAll('.js-a').forEach(el => { el.textContent = a; });
+    document.querySelectorAll('.approve').forEach(el => el.classList.toggle('off', a === 0));
+    slider.max = pool; slider.value = a;
+    document.getElementById('countA').textContent = a;
+    document.getElementById('countP').textContent = pool;
+    document.querySelectorAll('#pools .chip').forEach(c => c.setAttribute('aria-pressed', +c.dataset.pool === pool));
+  }
+  const set = n => { a = Math.max(0, Math.min(pool, n)); render(); };
+
+  slider.addEventListener('input', () => set(+slider.value));
+  document.getElementById('minus').addEventListener('click', () => { stop(); set(a - 1); });
+  document.getElementById('plus').addEventListener('click', () => { stop(); set(a + 1); });
+  document.getElementById('reset').addEventListener('click', () => { stop(); set(pool); });
+  document.querySelectorAll('#pools .chip').forEach(c => c.addEventListener('click', () => {
+    stop(); pool = +c.dataset.pool; a = pool; render(false);
+  }));
+
+  // Play: someone removes creators one at a time, down to well below the safe zone
+  const playBtn = document.getElementById('play');
+  function stop() { clearInterval(playT); playT = null; playBtn.setAttribute('aria-pressed', false); playBtn.textContent = '▶ Play'; }
+  playBtn.addEventListener('click', () => {
+    if (playT) return stop();
+    if (a <= 50) a = pool;
+    render();
+    playBtn.setAttribute('aria-pressed', true); playBtn.textContent = '❚❚ Pause';
+    playT = setInterval(() => { if (a <= 50) return stop(); set(a - 1); }, 420);
+  });
+
+  // ---- Every case ----
+  const CASES = [
+    { title: 'Lands here', a: 75, p: 75, feel: 'Everyone kept. Best it can be, nothing to fix.' },
+    { title: 'Removed a few', a: 71, p: 75, feel: 'Still safe, but the cue should hint that keeping more still helps.' },
+    { title: 'Just below safe', a: 68, p: 75, feel: "Will probably fill. Should feel a mild pull to add a few back." },
+    { title: 'At risk', a: 63, p: 75, feel: 'Could miss spots. Clear warning, clear fix.' },
+    { title: 'Way short', a: 48, p: 75, feel: "Won't fill. Strongest warning, still not a rule." },
+    { title: 'Removed everyone', a: 0, p: 75, feel: 'Nothing to send. Neutral cue, Approve disabled.' },
+    { title: 'Small pool, kept all', a: 62, p: 62, feel: "We found too few. Don't blame the brand; reassure." },
+    { title: 'Small pool, removed some', a: 58, p: 62, feel: 'Below what we found: honest warning comes back.' },
+    { title: 'Large pool, partway', a: 90, p: 110, feel: 'Safe, but there is clear room left to keep more.' },
+    { title: 'Large pool, kept all', a: 110, p: 110, feel: 'Everyone kept. Full bar, fastest fill.' },
+  ];
+  const matrix = document.getElementById('matrix');
+  CASES.forEach(c => {
+    const m = FillCue.model(c.a, c.p, SPOTS);
+    matrix.insertAdjacentHTML('beforeend', `<div class="mc case"><p class="case-title">${c.title}</p><p class="case-n">${c.a} of ${c.p} approved</p><p class="case-feel">${c.feel}</p></div>`);
+    ['meter', 'outcome', 'range'].forEach(kind => {
+      const cell = document.createElement('div'); cell.className = 'mc';
+      const el = document.createElement('div'); cell.appendChild(el); matrix.appendChild(cell);
+      FillCue.mount(el, kind);
+      FillCue.update(el, m, { animate: false });
+    });
+  });
+
+  const z = FillCue.model(75, 75, SPOTS);
+  document.getElementById('zones').innerHTML = [
+    `Low: under ${z.floor}`, `At risk: ${z.floor}–${z.need - 1}`, `Good: ${z.need}–${z.ideal - 1}`, `Excellent: ${z.ideal}+`,
+  ].map(t => `<span class="zone">${t}</span>`).join('');
+
+  render(false);
+</script>
+</body>
+</html>

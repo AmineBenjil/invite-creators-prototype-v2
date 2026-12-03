@@ -1,0 +1,57 @@
+/* ===== Fill cue: Meter / Outcome / Range (see fill-cue.js) ===== */
+.cue { --z: #b5b5b5; --zt: #8a8a8a; --zbg: #f2f2f2; font-family: 'Inter', sans-serif; }
+.cue[data-zone="best"]  { --z: #2a9d63; --zt: #1f7d4e; --zbg: #e7f5ed; }
+.cue[data-zone="good"]  { --z: #7fb13c; --zt: #557a22; --zbg: #f0f6e4; }
+.cue[data-zone="short"] { --z: #e3912f; --zt: #a85321; --zbg: #fcf0e2; }
+.cue[data-zone="low"]   { --z: #d6453f; --zt: #b3302b; --zbg: #fbe9e8; }
+.cue.maxed { --zt: #4b4b4b; }   /* kept everyone in a small pool: honest bar, calm text */
+.cue-still, .cue-still * { transition: none !important; animation: none !important; }
+
+/* ---- 1 · Meter: four equal zones, no numbers ---- */
+.cue-meter { display: flex; flex-direction: column; gap: 8px; width: 340px; }
+.cm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cm-title { font-size: 13px; font-weight: 400; color: #717171; white-space: nowrap; }
+.cm-label { font-size: 13px; font-weight: 600; color: var(--zt); white-space: nowrap; transition: color .3s; display: inline-block; }
+.cm-bar { display: flex; gap: 3px; height: 8px; }
+.cm-seg { position: relative; flex: 1; border-radius: 100px; background: #ededed; overflow: hidden; }
+.cm-seg i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--z); transition: width .45s cubic-bezier(.22,1,.36,1), background .3s; }
+.cue-meter.cue-shift .cm-label { animation: cm-pop .5s cubic-bezier(.22,1,.36,1); }
+.cue-meter.cue-shift[data-shift="down"] .cm-bar { animation: cm-nudge .4s ease-out; }
+@keyframes cm-pop { 0% { opacity: 0; transform: translateY(var(--dy, 4px)); } 100% { opacity: 1; transform: none; } }
+.cue[data-shift="down"] { --dy: -4px; }
+@keyframes cm-nudge { 0%, 100% { transform: none; } 30% { transform: translateX(-3px); } 60% { transform: translateX(2px); } }
+
+/* ---- 2 · Outcome line: what will happen to the campaign ---- */
+.cue-outcome { display: flex; align-items: flex-start; gap: 12px; }
+.co-ico {
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%;
+  background: var(--zbg); color: var(--z); transition: background .3s, color .3s;
+}
+.cue-outcome.maxed .co-ico { background: #f0edff; color: #7a5cfa; }   /* kept everyone: reassure, don't warn */
+.co-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.co-title { font-size: 14px; font-weight: 600; line-height: 20px; color: #1c1c1c; }
+.cue-outcome:not([data-zone="best"]):not([data-zone="good"]):not(.maxed) .co-title { color: var(--zt); }
+.co-sub { font-size: 13px; font-weight: 400; line-height: 18px; color: #717171; }
+.co-text.cue-in { animation: cm-pop .4s cubic-bezier(.22,1,.36,1); }
+.cue-outcome.cue-shift .co-ico { animation: co-ping .5s ease-out; }
+@keyframes co-ping { 0% { box-shadow: 0 0 0 0 var(--zbg); } 40% { box-shadow: 0 0 0 6px var(--zbg); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* ---- 5 · Range: expected joiners against the spots ---- */
+.cue-range { display: flex; flex-direction: column; gap: 10px; }
+.cr-title { font-size: 14px; font-weight: 400; line-height: 20px; color: #4b4b4b; white-space: nowrap; }
+.cr-title b { font-weight: 600; color: #1c1c1c; font-variant-numeric: tabular-nums; }
+.cr-none, .cr-title.empty .cr-has { display: none; }
+.cr-title.empty .cr-none { display: inline; }
+.cr-row { display: flex; align-items: center; gap: 12px; }
+.cr-track { position: relative; flex: none; width: 220px; height: 6px; border-radius: 100px; background: #ededed; }
+.cr-band {
+  position: absolute; top: 0; bottom: 0; border-radius: 100px; background: var(--z);
+  transition: left .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background .3s;
+}
+.cr-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: #1c1c1c; }
+.cr-note { font-size: 13px; font-weight: 500; color: var(--zt); white-space: nowrap; transition: color .3s; }
+.cue-range.cue-shift .cr-note { animation: cm-pop .45s cubic-bezier(.22,1,.36,1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cue *, .cue { animation: none !important; transition-duration: 1ms !important; }
+}

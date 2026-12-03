@@ -263,17 +263,139 @@ const groupHtml = g => {
   </section>`;
 };
 
-const MIN_APPROVED = 50;   // about half accept, so 50 approved fills the 25 spots
-const renderCount = () => {
-  const n = api.approvedCount();
-  document.querySelectorAll('.js-approve').forEach(el => { el.textContent = n; });
-  document.querySelectorAll('.m-foot').forEach(f => f.classList.toggle('warn', n < MIN_APPROVED));
+// ---------- Fill outlook ----------
+const modal = $('modal-v1');
+// Pushes brands to keep every creator without ever showing a minimum. All of this math stays internal:
+// no threshold, no "at least X", no acceptance rate on screen.
+const SPOTS = 25;
+const ACCEPT_RATE = SPOTS / 66;   // per-campaign estimate; the prototype assumes ~38%
+
+// Icons are from Remix Icon (remixicon.com): hourglass-fill, error-warning-fill, search-line.
+// They're placeholders in the icon tile for states that don't have their own art yet
+const ICONS = {
+  bolt: 'M13 10H20L11 23V14H4L13 1V10Z',
+  hourglass: 'M6 4H4V2H20V4H18V6C18 7.61543 17.1838 8.91468 16.1561 9.97667C15.4532 10.703 14.598 11.372 13.7309 12C14.598 12.628 15.4532 13.297 16.1561 14.0233C17.1838 15.0853 18 16.3846 18 18V20H20V22H4V20H6V18C6 16.3846 6.81616 15.0853 7.8439 14.0233C8.54682 13.297 9.40202 12.628 10.2691 12C9.40202 11.372 8.54682 10.703 7.8439 9.97667C6.81616 8.91468 6 7.61543 6 6V4ZM8 4V6C8 6.68514 8.26026 7.33499 8.77131 8H15.2287C15.7397 7.33499 16 6.68514 16 6V4H8ZM12 13.2219C10.9548 13.9602 10.008 14.663 9.2811 15.4142C9.09008 15.6116 8.92007 15.8064 8.77131 16H15.2287C15.0799 15.8064 14.9099 15.6116 14.7189 15.4142C13.992 14.663 13.0452 13.9602 12 13.2219Z',
+  alert: 'M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM11 15V17H13V15H11ZM11 7V13H13V7H11Z',
+  search: 'M18.031 16.6168L22.3137 20.8995L20.8995 22.3137L16.6168 18.031C15.0769 19.263 13.124 20 11 20C6.032 20 2 15.968 2 11C2 6.032 6.032 2 11 2C15.968 2 20 6.032 20 11C20 13.124 19.263 15.0769 18.031 16.6168ZM16.0247 15.8748C17.2475 14.6146 18 12.8956 18 11C18 7.1325 14.8675 4 11 4C7.1325 4 4 7.1325 4 11C4 14.8675 7.1325 18 11 18C12.8956 18 14.6146 17.2475 15.8748 16.0247L16.0247 15.8748Z',
+};
+const icon = (name, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
+// Only "best" (everyone kept) is fully positive: removing even one creator moves to "slower".
+// No in-between "good" tier, because it would become a place to stop.
+function outlookState(pool, kept, spots = SPOTS, rate = ACCEPT_RATE) {
+  const expected = kept * rate;
+  const removed = pool - kept;
+  const shortfall = pool * rate < spots;   // we found too few, even if they keep everyone
+  const state = shortfall ? (removed === 0 ? 'sourcing-best' : 'sourcing-reduced')
+    : removed === 0 ? 'best' : expected >= spots ? 'slower' : 'at-risk';
+  return {
+    state, pool, kept, spots, removed,
+    filled: Math.floor(expected),
+    bar: pool ? (kept / pool) * 100 : 0,   // share of the creators we found that are still kept
+  };
+}
+
+// Copy per state. "short" is the one-line version for the footer and the inline strip.
+// No days or time-to-fill estimate: the bar and the words carry it.
+// Tone: green only when everyone is kept; amber and red once creators are removed; purple while we're still sourcing.
+const OUTLOOK = {
+  best: () => ({ tone: 'good', icon: 'bolt', img: 'assets/outlook-bolt.png', glow: true,
+    title: 'Strongest chance to fill all spots',
+    body: 'Full pool approved — gives your campaign the quickest momentum and best buffer against declines',
+    short: 'Quickest momentum and best buffer against declines' }),
+  // Some creators removed, still enough to fill (Figma 16267:78269)
+  slower: () => ({ tone: 'warn', icon: 'hourglass', img: 'assets/outlook-hourglass.png',
+    title: 'At risk of leaving spots unfilled',
+    body: 'Removing creators means fewer early yeses and fewer backups if someone drops out.',
+    short: 'Fewer early yeses and fewer backups' }),
+  'at-risk': () => ({ tone: 'danger', icon: 'alert', img: 'assets/outlook-alert.png',
+    title: 'Some spots may stay empty',
+    body: 'Not every creator says yes, and some drop out after accepting. Removing more now can leave spots unfilled.',
+    short: 'Not every creator says yes, and some drop out' }),
+  'sourcing-best': o => ({ tone: 'brand', icon: 'search',
+    title: 'Best start with this group',
+    body: `This group should fill about ${o.filled} of ${o.spots} spots. We'll keep finding creators and add them here.`,
+    short: "We'll keep finding creators and add them here" }),
+  'sourcing-reduced': o => ({ tone: 'warn', icon: 'search',
+    title: `About ${o.filled} of ${o.spots} spots for now`,
+    body: "We're still finding creators. Every one you keep counts toward the rest.",
+    short: 'Every creator you keep counts toward the rest' }),
 };
 
-// V1 and V2 render the same groups; each popup keeps its own open/loaded state
+// Card layout follows Figma 16267:78252: icon tile, title + info, body; then the bar and the kept count,
+// both starting at the text column.
+const WHY = 'Not every creator says yes, and some drop out after accepting.';
+const restoreBtn = `<button class="ol-restore" data-ol="restore"><span></span></button>`;
+const outlookEl = document.querySelector('.outlook');
+outlookEl.innerHTML = `
+  <div class="olc">
+    <div class="olc-head">
+      <span class="ol-tile" data-ol="icon"></span>
+      <div class="olc-text">
+        <p class="olc-title"><span class="ol-title" data-ol="title"></span><button class="ol-info" aria-label="${WHY}" data-tip="${WHY}"><img src="assets/info-20.svg" alt="" width="20" height="20"></button></p>
+        <p class="ol-body" data-ol="body"></p>
+      </div>
+    </div>
+    <div class="olc-track">
+      <span class="ol-bar"><i data-ol="bar"></i></span>
+      <div class="olc-cap"><p class="ol-kept" data-ol="kept"></p>${restoreBtn}</div>
+    </div>
+  </div>`;
+// Footer status: takes over once the card has scrolled out of view
+const footStatus = document.querySelector('.fo');
+footStatus.innerHTML = `<span class="fo-ico" data-ol="icon"></span><div class="fo-text"><p class="ol-title" data-ol="title"></p><p class="fo-sub"><span data-ol="short"></span>${restoreBtn}</p></div>`;
+
+function renderOutlook(o) {
+  const c = OUTLOOK[o.state](o);
+  const fields = { title: c.title, body: c.body, short: c.short };
+  modal.dataset.olTone = c.tone;
+  modal.dataset.olState = o.state;
+  modal.querySelectorAll('[data-ol]').forEach(el => {
+    const k = el.dataset.ol;
+    if (k in fields) el.textContent = fields[k];
+    else if (k === 'icon') el.innerHTML = c.img ? `<img class="ol-art${c.glow ? ' glow' : ''}" src="${c.img}" alt="">` : icon(c.icon, 22);
+    else if (k === 'bar') el.style.width = `${o.bar}%`;
+    else if (k === 'kept') el.innerHTML = o.removed ? `<b>${o.kept} of ${o.pool} creators</b> kept` : `All <b>${plural(o.pool, 'creator', 'creators')}</b> kept`;
+    else if (k === 'restore') {
+      el.hidden = o.removed === 0;
+      el.querySelector('span').textContent = `Restore ${plural(o.removed, 'removed creator', 'removed creators')}`;
+    }
+  });
+}
+
+// The card scrolls away with the intro; once it's out of view, the footer takes over the status,
+// so the consequence of each Not a fit stays visible deep in the list.
+const mBody = modal.querySelector('.m-body');
+function dockCheck() {
+  modal.classList.toggle('ol-docked', outlookEl.getBoundingClientRect().bottom < mBody.getBoundingClientRect().top + 8);
+}
+mBody.addEventListener('scroll', dockCheck, { passive: true });
+
+const renderCount = () => {
+  const n = api.approvedCount();
+  document.querySelectorAll('.js-cta').forEach(el => { el.textContent = `Approve ${plural(n, 'creator', 'creators')}`; });
+  // Group counts follow who's still kept (grey, like the rest of the heading)
+  document.querySelectorAll('.modal .group').forEach(sec => {
+    const g = api.groups().find(x => x.id === sec.dataset.id);
+    sec.querySelector('.g-title .num').textContent = g.creators.filter(c => !c.notFit).length;
+  });
+  const range = document.querySelector('.kept-range');
+  if (range) { range.max = totalCreators; range.value = n; document.querySelector('.kept-num').textContent = n; }
+  if (document.querySelector('.modal.is-done')) return;
+  renderOutlook(outlookState(totalCreators, n));
+  document.querySelectorAll('.approve-btn').forEach(b => { b.disabled = n === 0; });
+};
+
 const groups = api.groups().map(g => ({ ...g, hide: g.id === 'approved' ? 'Hide previously approved' : 'Hide new creators' }));
-document.querySelectorAll('.modal:not(.v3) .groups').forEach(el => { el.innerHTML = groups.map(groupHtml).join(''); });
-document.querySelectorAll('.js-total').forEach(el => { el.textContent = groups.reduce((n, g) => n + g.creators.length, 0); });
+document.querySelectorAll('.modal .groups').forEach(el => { el.innerHTML = groups.map(groupHtml).join(''); });
+const totalCreators = groups.reduce((n, g) => n + g.creators.length, 0);
+document.querySelectorAll('.js-total').forEach(el => { el.textContent = totalCreators; });
+document.querySelectorAll('.js-spots').forEach(el => { el.textContent = SPOTS; });
+// Restore: every removed creator comes back, and the outlook returns to its best state
+modal.addEventListener('click', e => {
+  if (!e.target.closest('.ol-restore')) return;
+  api.groups().flatMap(g => g.creators).filter(c => c.notFit).forEach(c => setNotFit(c.id, false));
+});
 renderCount();
 
 document.querySelectorAll('.groups').forEach(list => list.addEventListener('click', e => {
@@ -315,7 +437,6 @@ function setNotFit(id, on) {
   api.setNotFit(id, on);
   document.querySelectorAll(`.nc[data-id="${id}"]`).forEach(el => setItem(el, api.get(id)));
   renderCount();
-  decks.forEach(d => d.sync());
 }
 
 // White background + stroke only once a heading is actually pinned to the top
@@ -334,235 +455,13 @@ document.querySelectorAll('.modal').forEach(modal => {
   body.addEventListener('click', () => setTimeout(markStuck));
 });
 
-// ---------- V3: deck expand ----------
-// Each group is a deck: the bar is the top card, the creator cards sit tucked under it and spread out on open.
-// The bar's avatar pile slides out to the left as the label rolls in; each card keeps its own avatar.
-const EASE = 'cubic-bezier(.32, .72, 0, 1)';
-const deckHtml = g => {
-  const n = g.creators.length;
-  return `
-  <section class="group" data-id="${g.id}">
-    <div class="g-head">
-      <div class="g-text">
-        <p class="g-title">${g.title} <span class="dot">· </span><span class="num">${n}</span></p>
-        <p class="g-sub">${g.sub}</p>
-      </div>
-      <button class="g-collapse" tabindex="-1">Collapse<img src="assets/chevron-up-16.svg" alt="" width="16" height="16"></button>
-    </div>
-    <div class="deck">
-      <button class="known" aria-expanded="false">
-        <span class="g-summary">
-          <span class="g-stack kn-stack">
-            ${g.creators.slice(0, STACK).map(c => `<span class="g-av"><img src="assets/${c.avatar}.jpg" alt=""></span>`).join('')}
-            <span class="g-more"><span></span></span>
-          </span>
-          <span class="kn-text"><span class="l l-closed"></span><span class="l l-open"></span></span>
-        </span>
-        <span class="g-chev"><img src="assets/chevron-down-16.svg" alt="" width="16" height="16"></span>
-      </button>
-      <div class="clip"><div class="list">${g.creators.map(itemHtml).join('')}</div></div>
-    </div>
-  </section>`;
-};
-
-// V3 and V4 share this deck; V4 is the same thing with the stacked card edges turned off
-document.querySelectorAll('.modal.v3 .groups').forEach(el => { el.innerHTML = groups.map(deckHtml).join(''); });
-
-function makeDeck(sec, g, v3Body, stack) {
-  const deck = sec.querySelector('.deck'), bar = deck.querySelector('.known');
-  const clip = deck.querySelector('.clip'), list = deck.querySelector('.list');
-  const head = sec.querySelector('.g-head'), collapseBtn = sec.querySelector('.g-collapse');
-  const D = { open: false, busy: false };
-  const items = () => [...list.children];
-  // The clip's top edge sits INSET px below the bar's top: still hidden behind the bar, but it can't
-  // bleed through the bar's half-pixel edge. Every measure below is from the clip's top.
-  const INSET = 2;
-  const barH = () => bar.offsetHeight - INSET;
-  const closedH = () => barH() + (stack ? 16 : 0);   // +16 leaves room for the two peeking card edges
-  // Extra clip room so card shadows (0 4px 24px) aren't sliced off; a matching negative margin keeps layout unchanged
-  const SHADOW = 28;
-  const clipClosed = () => closedH() + SHADOW;
-
-  function labels() {
-    const left = g.creators.filter(c => !api.get(c.id).notFit);
-    const named = left.slice(0, 2).map(c => first(c.name));
-    const rest = left.length - named.length;
-    bar.querySelector('.l-closed').innerHTML = `<b>${named.join(', ')} </b>${rest > 0 ? `and ${rest} others` : ''}`;
-    bar.querySelector('.l-open').innerHTML = `<b>Showing all ${left.length}</b> · Collapse`;
-    bar.querySelector('.g-more span').textContent = '+' + Math.max(0, left.length - STACK);
-    sec.querySelector('.num').textContent = left.length;
-  }
-
-  // The clip is pulled up behind the bar; the list is pushed down by the same amount plus the card gap
-  function layout() {
-    clip.style.marginTop = -barH() + 'px';
-    clip.style.marginBottom = -SHADOW + 'px';
-    list.style.paddingTop = barH() + 16 + 'px';
-    list.style.paddingBottom = 12 + SHADOW + 'px';
-  }
-
-  // Closed rest pose: bottom-aligned just under the bar, the first two peeking out as stack edges.
-  // Without the stack (V4) every card hides fully behind the bar.
-  function pose(el, i) {
-    const bottom = el.offsetTop + el.offsetHeight;
-    if (!stack) return { transform: `translateY(${barH() - bottom}px) scale(.96)`, opacity: 0 };
-    const edge = i === 0 ? 8 : 15, sc = i === 0 ? .965 : .93;
-    return { transform: `translateY(${barH() + edge - bottom}px) scale(${sc})`, opacity: i < 2 ? 1 : 0 };
-  }
-
-  function restClosed() {
-    layout();
-    clip.style.height = clipClosed() + 'px';
-    const all = items(), n = all.length;
-    all.forEach((el, i) => {
-      el.style.zIndex = n - i;
-      if (i < 2) { const p = pose(el, i); el.style.transform = p.transform; el.style.opacity = p.opacity; }
-      else { el.style.transform = ''; el.style.opacity = 0; }
-    });
-  }
-  function restOpen() {
-    layout();
-    clip.style.height = 'auto';
-    items().forEach((el, i, all) => { el.style.zIndex = all.length - i; el.style.transform = ''; el.style.opacity = ''; });
-  }
-
-  function checkBar() {
-    const off = D.open && bar.getBoundingClientRect().bottom < head.getBoundingClientRect().bottom + 4;
-    sec.classList.toggle('bar-off', off);
-  }
-  function setOpenClasses(o) {
-    D.open = o;
-    deck.classList.toggle('is-open', o);
-    sec.classList.toggle('open', o);
-    bar.setAttribute('aria-expanded', String(o));
-    collapseBtn.tabIndex = o ? 0 : -1;
-    checkBar();
-  }
-  v3Body.addEventListener('scroll', checkBar, { passive: true });
-
-  async function open() {
-    if (D.busy || D.open) return;
-    D.busy = true;
-    if (reduceMotion) {
-      setOpenClasses(true); restOpen();
-      await clip.animate([{ opacity: 0 }, { opacity: 1 }], 160).finished;
-      D.busy = false; return;
-    }
-    const dur = 560, stag = 42;
-    deck.style.setProperty('--d', dur + 'ms');
-    const all = items();
-    const from = all.map((el, i) => pose(el, i));
-    const fullH = list.offsetHeight;
-    // Only animate what can be seen; cards further down just sit in layout
-    const visible = v3Body.getBoundingClientRect().bottom - clip.getBoundingClientRect().top + 40;
-    const target = Math.min(fullH, Math.max(visible, clipClosed()));
-    const moving = all.filter(el => el.offsetTop < target);
-    all.forEach(el => { el.style.transform = ''; el.style.opacity = ''; });
-    setOpenClasses(true);
-    clip.style.height = target + 'px';
-    const anims = [clip.animate([{ height: clipClosed() + 'px' }, { height: target + 'px' }],
-      { duration: Math.min(dur + stag * (moving.length - 1), dur * 1.25), easing: EASE })];
-    moving.forEach((el, i) => anims.push(el.animate([
-      { transform: from[i].transform, opacity: from[i].opacity },
-      { opacity: 1, offset: .3 },
-      { transform: 'none', opacity: 1 }
-    ], { duration: dur, delay: i * stag, easing: EASE, fill: 'backwards' })));
-    await Promise.all(anims.map(a => a.finished));
-    anims.forEach(a => a.cancel());
-    restOpen();
-    D.busy = false;
-    checkBar();
-  }
-
-  async function close() {
-    if (D.busy || !D.open) return;
-    D.busy = true;
-    if (reduceMotion) { setOpenClasses(false); restClosed(); D.busy = false; return; }
-    const br0 = bar.getBoundingClientRect(), bb = v3Body.getBoundingClientRect();
-    const headH = head.offsetHeight;
-    const barAway = br0.top < bb.top + headH - 20 || br0.top > bb.bottom - 120;
-    // V4: collapsing from deep in the list doesn't scroll back up. The cards fade out where they are,
-    // the section snaps closed with its heading kept at the top, and the collapsed bar fades in.
-    if (!stack && barAway) {
-      await list.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished;
-      deck.style.setProperty('--d', '1ms');   // no bar morph while it's out of sight
-      setOpenClasses(false);
-      restClosed();
-      list.getAnimations().forEach(a => a.cancel());
-      v3Body.scrollTop += sec.getBoundingClientRect().top - v3Body.getBoundingClientRect().top;
-      checkBar();
-      await deck.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 260, easing: EASE }).finished;
-      deck.style.setProperty('--d', '460ms');
-      D.busy = false;
-      return;
-    }
-    // Bring the bar back into view first, so the cards have somewhere to go
-    if (barAway) {
-      const top = v3Body.scrollTop + br0.top - bb.top - headH - 8;
-      await new Promise(res => {
-        let done = false;
-        const fin = () => { if (!done) { done = true; res(); } };
-        v3Body.addEventListener('scrollend', fin, { once: true });
-        setTimeout(fin, 700);
-        v3Body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-      });
-    }
-    const dur = 460, stag = 30;
-    deck.style.setProperty('--d', dur + 'ms');
-    const all = items();
-    const cur = Math.min(list.offsetHeight, Math.max(clipClosed(), v3Body.getBoundingClientRect().bottom - clip.getBoundingClientRect().top + 40));
-    const moving = all.filter(el => el.offsetTop < cur);
-    const to = moving.map((el, i) => pose(el, i));
-    const k = moving.length;
-    clip.style.height = cur + 'px';
-    setOpenClasses(false);
-    const anims = [clip.animate([{ height: cur + 'px' }, { height: clipClosed() + 'px' }],
-      { duration: dur + stag * Math.min(k - 1, 4), easing: EASE, fill: 'forwards' })];
-    moving.forEach((el, i) => anims.push(el.animate([   // lowest card goes first
-      { transform: 'none', opacity: 1 },
-      { opacity: 1, offset: .75 },
-      { transform: to[i].transform, opacity: to[i].opacity }
-    ], { duration: dur, delay: (k - 1 - i) * stag, easing: EASE, fill: 'forwards' })));
-    await Promise.all(anims.map(a => a.finished));
-    anims.forEach(a => a.cancel());
-    restClosed();
-    D.busy = false;
-  }
-
-  bar.addEventListener('click', () => (D.open ? close() : open()));
-  collapseBtn.addEventListener('click', close);
-
-  labels();
-  restClosed();
-  let syncT;
-  return {
-    relayout() { if (!D.busy) (D.open ? restOpen() : restClosed()); },
-    // A creator changed (here or in another version): refresh the labels, then re-pose once the row/card swap settles
-    sync() { labels(); clearTimeout(syncT); syncT = setTimeout(() => this.relayout(), SWAP_MS + 120); },
-  };
-}
-
-const decks = [];
-document.querySelectorAll('.modal.v3').forEach(modal => {
-  const body = modal.querySelector('.m-body');
-  const stack = !modal.classList.contains('v4');
-  const own = [...modal.querySelectorAll('.group')].map((sec, i) => makeDeck(sec, groups[i], body, stack));
-  decks.push(...own);
-  let relayoutT;
-  new ResizeObserver(() => { clearTimeout(relayoutT); relayoutT = setTimeout(() => own.forEach(d => d.relayout()), 80); }).observe(body);
-});
-document.fonts && document.fonts.ready.then(() => decks.forEach(d => d.relayout()));
-
-// ---------- Modal open / close (shows the selected version's popup) ----------
+// ---------- Modal open / close ----------
 const overlay = $('overlay');
-const modals = { v1: $('modal-v1'), v2: $('modal-v2'), v3: $('modal-v3'), v4: $('modal-v4') };
-let version = 'v2';
 let isOpen = true;
 const setOpen = open => {
   isOpen = open;
   overlay.classList.toggle('hidden', !open);
-  Object.entries(modals).forEach(([v, m]) => { m.hidden = !(open && v === version); });
+  modal.hidden = !open;
   // Once invites are sent the popup stays on the success screen. It animates the first time only;
   // after that it reopens settled, and the dashboard shows the "approved" card.
   if (!open && document.querySelector('.modal.is-done')) {
@@ -591,7 +490,7 @@ const sumDlg = sum.querySelector('.sum-dlg');
 let sumOpener = null;
 let sumCloseT;
 const summaryOpen = () => !sum.hidden;
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
 const invites = n => plural(n, 'invite', 'invites');
 const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -747,15 +646,10 @@ async function sendInvites(btn) {
 
 // Success screen inside the Invite Creators popup: the list and footer fade out, the check/confetti/text rise in
 function showSuccess(n) {
-  // Every version turns into the success screen, so switching versions doesn't bring the list back
-  Object.values(modals).forEach(modal => {
-    let done = modal.querySelector('.m-done');
-    if (!done) { done = document.createElement('div'); done.className = 'm-done'; modal.appendChild(done); }
-    done.innerHTML = doneHtml(n);
-    modal.classList.add('is-done');
-    modal.classList.toggle('done-seen', modal !== modals[version]);   // only the one on screen animates
-  });
-  const done = modals[version].querySelector('.m-done');
+  let done = modal.querySelector('.m-done');
+  if (!done) { done = document.createElement('div'); done.className = 'm-done'; modal.appendChild(done); }
+  done.innerHTML = doneHtml(n);
+  modal.classList.add('is-done');
   done.querySelector('.done-btn').focus({ preventScroll: true });
   $('sentCount').textContent = plural(n, 'creator', 'creators');
   // Burst from the check as the disc lands
@@ -837,32 +731,58 @@ fit.addEventListener('keydown', e => {
   els[(i + (e.shiftKey ? -1 : 1) + els.length) % els.length].focus();
 });
 
-// ---------- V1 option: how Not a fit behaves (Popup asks why first, Inline collapses right away) ----------
+// ---------- Prototype options (top bar), remembered per browser ----------
+// Not a fit: Popup asks why first, Inline collapses right away. Fill cue: which footer cue to show.
+function setProto(group, val) {
+  const seg = document.querySelector(`.ver-sub-seg[data-group="${group}"]`);
+  const opts = [...seg.querySelectorAll('.ver-sub-opt')];
+  seg.style.setProperty('--i', opts.findIndex(b => b.dataset.val === val));
+  opts.forEach(b => b.setAttribute('aria-checked', b.dataset.val === val));
+  try { localStorage.setItem('proto-' + group, val); } catch {}
+}
+const stored = (group, fallback) => { try { return localStorage.getItem('proto-' + group) || fallback; } catch { return fallback; } };
+
 let notFitMode = 'popup';
-try { notFitMode = localStorage.getItem('v1-notfit') || 'popup'; } catch {}
 function setNotFitMode(m) {
   notFitMode = m;
-  try { localStorage.setItem('v1-notfit', m); } catch {}
-  $('modal-v1').classList.toggle('fit-inline', m === 'inline');
-  const sub = document.querySelector('.ver-sub');
-  sub.dataset.on = m;
-  sub.querySelectorAll('.ver-sub-opt').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === m));
+  modal.classList.toggle('fit-inline', m === 'inline');
+  setProto('notfit', m);
 }
-document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click', () => setNotFitMode(b.dataset.mode)));
-setNotFitMode(notFitMode);
 
-// ---------- Prototype version switch (V1 / V2 / V3), remembered per browser ----------
-try { version = localStorage.getItem('invite-version') || 'v2'; } catch {}
-const hashVersion = location.hash.match(/v[1234]/);   // #v1 … #v4 pick a version
-if (hashVersion) version = hashVersion[0];
-function setVersion(v) {
-  version = v;
-  try { localStorage.setItem('invite-version', v); } catch {}
-  document.querySelector('.ver').dataset.on = v;
-  document.querySelector('.ver-sub').classList.toggle('show', v === 'v1');   // the Not a fit option only applies to V1
-  document.querySelectorAll('.ver-opt').forEach(b => b.setAttribute('aria-checked', b.dataset.ver === v));
-  setOpen(isOpen);
+// Kept (dev control): sets how many creators are kept in one go. Removes from the end of the list
+// (last new creators first) and adds back in reverse, so moving it back and forth is predictable.
+function setKept(target) {
+  const all = api.groups().flatMap(g => g.creators);
+  target = Math.max(0, Math.min(all.length, target));
+  all.forEach((c, i) => {
+    const off = i >= target;
+    if (c.notFit === off) return;
+    api.setNotFit(c.id, off);
+    document.querySelectorAll(`.nc[data-id="${c.id}"]`).forEach(el => {
+      finishSwap(el);
+      const fresh = api.get(c.id);
+      el.innerHTML = off ? rowHtml(fresh) : cardHtml(fresh);
+      el.classList.toggle('row', off);
+      el.classList.toggle('card', !off);
+    });
+  });
+  renderCount();
 }
-document.querySelectorAll('.ver-opt').forEach(b => b.addEventListener('click', () => setVersion(b.dataset.ver)));
-setVersion(version);
-if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+document.querySelector('.kept-range').addEventListener('input', e => setKept(+e.target.value));
+document.querySelectorAll('.kept-step').forEach(b => b.addEventListener('click', () => setKept(api.approvedCount() + +b.dataset.step)));
+
+// Pool: 75 (normal) or 50 (we found too few: sourcing shortfall). Reloads with ?pool=50.
+function setPool(val) {
+  const url = new URL(location.href);
+  if (val === '75') url.searchParams.delete('pool'); else url.searchParams.set('pool', val);
+  location.href = url.toString();
+}
+setProto('pool', String(api.groups().reduce((n, g) => n + g.creators.length, 0)));
+
+document.querySelectorAll('.ver-sub-opt').forEach(b => b.addEventListener('click', () => {
+  const group = b.closest('.ver-sub-seg').dataset.group;
+  ({ pool: setPool, notfit: setNotFitMode })[group](b.dataset.val);
+}));
+setNotFitMode(stored('notfit', 'popup'));
+
+setOpen(true);

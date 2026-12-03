@@ -67,6 +67,10 @@ const mockApi = (() => {
   });
 
   const newCreators = newNames.map((name, i) => profile(name, i, 'new', faces[i % faces.length]));
+  // Dev toggle: ?pool=50 trims the new creators so we found too few for the campaign (sourcing shortfall)
+  const pool = parseInt(new URLSearchParams(location.search).get('pool'), 10);
+  if (pool > approvedNames.length && pool < approvedNames.length + newCreators.length) newCreators.length = pool - approvedNames.length;
+
   const approvedCreators = approvedNames.map((name, i) => ({
     ...profile(name, i + 3, 'approved', approvedFaces[i % approvedFaces.length]),
     id: 'ap' + i,

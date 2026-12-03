@@ -144,11 +144,11 @@ img { display: block; max-width: none; }
 .group.open .g-panel { display: flex; }
 
 /* Hover: the bar darkens a touch and the chevron gets a round background, like the Hide pill */
-.g-bar, .known { transition: background .15s; }
+.g-bar { transition: background .15s; }
 .g-chev { transition: background .15s; }
 .g-bar:hover { background: #f1f1f1; }                     /* V2: bar sits on the #f8f8f8 box */
-.v1 .g-bar:hover, .v3 .known:hover { background: #fafafa; }   /* V1 / V3: white bar */
-.g-bar:hover .g-chev, .known:hover .g-chev { background: #ececec; }
+.v1 .g-bar:hover { background: #fafafa; }   /* white bar */
+.g-bar:hover .g-chev { background: #ececec; }
 
 /* Creator card (Figma 15313:23513) */
 .nc { position: relative; flex-shrink: 0; background: #fff; border: 0.5px solid #e3e3e3; border-radius: 16px; overflow: hidden; }
@@ -295,20 +295,20 @@ img { display: block; max-width: none; }
   .g-panel.reveal *, .g-panel.reveal > .nc, .sk-b { animation: none !important; }
 }
 
-/* Full-width cards in V1, V3 and V4 (Figma 15352:68445): 24px padding, height follows the content,
+/* Full-width cards (Figma 15352:68445): 24px padding, height follows the content,
    Social Stats fills the row next to a 443px Audience box, both 60px tall */
-.v1 .nc.card, .v3 .nc.card { height: auto; display: flex; flex-direction: column; }
-.v1 .c-main, .v3 .c-main { position: relative; left: auto; top: auto; width: auto; padding: 23.5px 23.5px 23.5px; }
-.v1 .c-foot, .v3 .c-foot { position: relative; }
-.v1 .c-stats, .v3 .c-stats { gap: 20px; }
-.v1 .c-soc, .v3 .c-soc { width: auto; flex: 1 0 0; min-width: 1px; }
-.v1 .c-soc .c-box, .v3 .c-soc .c-box { width: 100%; }
-.v1 .nc .c-aud, .v3 .nc .c-aud { flex: none; width: 443px; }
-.v1 .c-box, .v3 .c-box { height: 60px; }
-.v1 .nc .c-fol, .v1 .nc .c-loc, .v3 .nc .c-fol, .v3 .nc .c-loc { left: 23.5px; }
-.v1 .nc .c-eng, .v3 .nc .c-eng { left: 176.5px; }
-.v1 .nc .c-age, .v3 .nc .c-age { left: calc(50% - 24px); top: calc(50% - 0.5px); }
-.v1 .nc .c-gender, .v3 .nc .c-gender { left: auto; right: 63.5px; top: calc(50% - 0.5px); transform: translateY(-50%); }
+.v1 .nc.card{ height: auto; display: flex; flex-direction: column; }
+.v1 .c-main{ position: relative; left: auto; top: auto; width: auto; padding: 23.5px 23.5px 23.5px; }
+.v1 .c-foot{ position: relative; }
+.v1 .c-stats{ gap: 20px; }
+.v1 .c-soc{ width: auto; flex: 1 0 0; min-width: 1px; }
+.v1 .c-soc .c-box{ width: 100%; }
+.v1 .nc .c-aud{ flex: none; width: 443px; }
+.v1 .c-box{ height: 60px; }
+.v1 .nc .c-fol, .v1 .nc .c-loc{ left: 23.5px; }
+.v1 .nc .c-eng{ left: 176.5px; }
+.v1 .nc .c-age{ left: calc(50% - 24px); top: calc(50% - 0.5px); }
+.v1 .nc .c-gender{ left: auto; right: 63.5px; top: calc(50% - 0.5px); transform: translateY(-50%); }
 
 /* Not a Fit row (Figma 15313:23500) */
 .r-who { position: absolute; left: 19.5px;   /* 20px from the outer edge, the same line as card content */ top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }
@@ -339,13 +339,8 @@ img { display: block; max-width: none; }
 
 /* Footer */
 .m-foot { position: absolute; left: -1px; right: 0; bottom: -1px; height: 80px; background: #fff; border-top: 1px solid #eceff3; }
-/* Shown when fewer than 50 creators are left to approve */
-.m-warn {
-  position: absolute; left: 32px; right: 308px; top: 50%; transform: translateY(-50%);   /* wraps, stopping 24px short of the Approve button */
-  font-size: 14px; font-weight: 400; line-height: 1.4; color: #a85321;
-  opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
-}
-.m-foot.warn .m-warn { opacity: 1; visibility: visible; transition: opacity .2s; }
+/* Fill cue (fill-cue.css) sits where the old "at least 50" warning was, stopping 24px short of the Approve button */
+.m-foot .cue { position: absolute; left: 32px; right: 308px; top: 50%; transform: translateY(-50%); }
 .approve-btn {
   position: absolute; right: 32px; top: calc(50% - 0.5px); transform: translateY(-50%);
   height: 48px; padding: 10px 32px 10px 40px; border-radius: 100px; background: #7a5cfa;
@@ -366,64 +361,6 @@ img { display: block; max-width: none; }
 .v1 .group.open .g-box { background: none; border: 0; border-radius: 0; overflow: visible; }
 .v1 .group.open .g-bar { display: none; }
 .v1 .g-panel { padding: 0; }
-
-/* ===== V3: deck expand. The bar is the top card; cards are tucked under it and spread out on open ===== */
-.modal.v3 { background: #f8f8f8; }
-.v3 .g-head { position: relative; z-index: 8; }   /* above the bar (5), so the bar and cards scroll under it */
-.v3 .group.open .g-head { z-index: 8; background: #f8f8f8; }
-.v3 .group.open .g-head.stuck { background: #fff; }
-
-.deck { --d: 560ms; --ease: cubic-bezier(.32, .72, 0, 1); position: relative; display: flex; flex-direction: column; }   /* no extra space under the bar: sections keep the 32px rhythm */
-.known {
-  position: relative; z-index: 5; display: block; width: 100%; height: 64px; flex-shrink: 0;
-  background: #fff; border: 0.5px solid #e0e0e0; border-radius: 16px;
-}
-.kn-stack { width: 112px; transition: width var(--d) var(--ease), margin-right var(--d) var(--ease); }
-.deck.is-open .kn-stack { width: 0; margin-right: -12px; }   /* -12 cancels the summary's 12px gap */
-/* Open: the pile slides left and fades, rightmost avatar first, as the label rolls into its place. Close reverses it. */
-.kn-stack .g-av { transition: opacity calc(var(--d) * .5) var(--ease), transform var(--d) var(--ease); }
-.deck.is-open .kn-stack .g-av { opacity: 0; transform: translateX(-16px); }
-.deck.is-open .kn-stack .g-av:nth-child(3) { transition-delay: 20ms; }
-.deck.is-open .kn-stack .g-av:nth-child(2) { transition-delay: 40ms; }
-.deck.is-open .kn-stack .g-av:nth-child(1) { transition-delay: 60ms; }
-.deck:not(.is-open) .kn-stack .g-av:nth-child(2) { transition-delay: 20ms; }
-.deck:not(.is-open) .kn-stack .g-av:nth-child(3) { transition-delay: 40ms; }
-.deck:not(.is-open) .kn-stack .g-av:nth-child(4) { transition-delay: 60ms; }
-.kn-stack .g-more { transition: opacity calc(var(--d) * .5), transform calc(var(--d) * .5) var(--ease); }
-.deck.is-open .kn-stack .g-more { opacity: 0; transform: scale(.5); }
-.kn-text { display: grid; width: 420px; font-size: 14px; font-weight: 400; line-height: normal; color: #717171; }
-.kn-text .l { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity calc(var(--d) * .6), transform var(--d) var(--ease); }
-.kn-text b { font-weight: 600; color: #000; }
-.kn-text .l-open { opacity: 0; transform: translateY(8px); }
-.deck.is-open .kn-text .l-closed { opacity: 0; transform: translateY(-8px); }
-.deck.is-open .kn-text .l-open { opacity: 1; transform: none; }
-.known .g-chev img { transition: transform var(--d) var(--ease); }
-.deck.is-open .known .g-chev img { transform: rotate(180deg); }
-/* Bar content sits on the cards' 20px content line (left: avatars/labels, right: chevron icon lines up with the social icons) */
-.known .g-summary { left: 19.5px; }
-.known .g-chev { right: 11.5px; }
-
-/* The clip starts at the bar's top edge (negative margin set in JS); 28px side room keeps the full card shadow */
-.clip { position: relative; z-index: 1; overflow: hidden; margin: 0 -28px; }
-.list { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 0 28px 12px; }
-.list > .nc { transform-origin: 50% 100%; }
-/* Stacked (closed) cards get a much lighter shadow; it eases back to the normal card shadow as they spread out */
-.list > .nc.card { transition: box-shadow var(--d) var(--ease); }
-.deck:not(.is-open) .list > .nc.card { box-shadow: 0 2px 8px 0 rgba(0,0,0,0.03); }
-
-
-/* Sticky-header Collapse: only once the bar has scrolled under the header */
-.g-collapse {
-  display: none; align-items: center; gap: 8px; padding: 6px 12px; margin: -6px 0; border-radius: 100px;
-  font-size: 14px; font-weight: 500; line-height: normal; color: #000; white-space: nowrap;
-  opacity: 0; pointer-events: none; transform: translateY(4px); transition: opacity .2s, transform .2s, background .15s;
-}
-.v3 .g-collapse { display: flex; }
-.g-collapse:hover { background: #ececec; }
-.v3 .group.open.bar-off .g-collapse { opacity: 1; pointer-events: auto; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .kn-stack, .kn-stack .g-av, .kn-stack .g-more, .kn-text .l, .known .g-chev img, .g-collapse { transition-duration: 1ms !important; }
-}
 
 /* ===== Invite summary pop-up (Figma 15372:8161). Earlier designs saved in legacy/summary-v1, -v2 ===== */
 .sum {
@@ -564,28 +501,95 @@ img { display: block; max-width: none; }
 .sent-view:hover { background: #333; }
 @keyframes sent-in { from { opacity: 0; transform: translateY(6px); } }
 
-/* ===== Prototype version switch ===== */
-/* V1 sub-switch: sits under the version pill and only shows on V1 */
+/* ===== Prototype options bar (not part of the design) ===== */
+.proto-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; gap: 8px; }
 .ver-sub {
-  position: fixed; top: 17px; left: calc(50% + 162px); z-index: 100; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px;   /* beside the version pill */
+  display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px;
   border-radius: 100px; background: rgba(28,28,28,.92); box-shadow: 0 8px 24px rgba(0,0,0,.24); backdrop-filter: blur(8px);
-  opacity: 0; pointer-events: none; transform: translateX(-6px); transition: opacity .2s, transform .25s cubic-bezier(.22,1,.36,1);
 }
-.ver-sub.show { opacity: 1; pointer-events: auto; transform: none; }
 .ver-sub-label { font-size: 11px; font-weight: 500; color: rgba(255,255,255,.6); white-space: nowrap; }
 .ver-sub-seg { position: relative; display: flex; }
-.ver-sub-thumb { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; border-radius: 100px; background: #fff; transition: transform .3s cubic-bezier(.22,1,.36,1); }
-.ver-sub[data-on="inline"] .ver-sub-thumb { transform: translateX(100%); }
-.ver-sub-opt { position: relative; z-index: 1; width: 64px; padding: 5px 0; font-size: 12px; font-weight: 600; color: #fff; text-align: center; transition: color .25s; }
-.ver-sub-opt[aria-checked="true"] { color: #1c1c1c; }
-.ver {
-  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 100;
-  display: flex; padding: 4px; border-radius: 100px;
-  background: rgba(28,28,28,.92); box-shadow: 0 8px 24px rgba(0,0,0,.24); backdrop-filter: blur(8px);
+.ver-sub-thumb {
+  position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% / var(--n)); border-radius: 100px; background: #fff;
+  transform: translateX(calc(100% * var(--i, 0))); transition: transform .3s cubic-bezier(.22,1,.36,1);
 }
-.ver-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 100px; background: #fff; transition: transform .35s cubic-bezier(.22,1,.36,1); }
-.ver[data-on="v2"] .ver-thumb { transform: translateX(100%); }
-.ver[data-on="v3"] .ver-thumb { transform: translateX(200%); }
-.ver[data-on="v4"] .ver-thumb { transform: translateX(300%); }
-.ver-opt { position: relative; z-index: 1; width: 72px; padding: 7px 0; font-size: 13px; font-weight: 600; color: #fff; text-align: center; transition: color .25s; }
-.ver-opt[aria-checked="true"] { color: #1c1c1c; }
+.ver-sub-opt { position: relative; z-index: 1; width: 68px; padding: 5px 0; font-size: 12px; font-weight: 600; color: #fff; text-align: center; transition: color .25s; }
+.ver-sub-opt[aria-checked="true"] { color: #1c1c1c; }
+/* Kept: drag or step to set how many creators are kept, without clicking Not a fit on each one */
+.kept-ctl { gap: 6px; padding-right: 12px; }
+.kept-step { width: 24px; height: 24px; border-radius: 50%; font-size: 15px; font-weight: 500; line-height: 1; color: #fff; text-align: center; background: rgba(255,255,255,.12); }
+.kept-step:hover { background: rgba(255,255,255,.22); }
+.kept-range { width: 140px; accent-color: #fff; cursor: pointer; }
+.kept-num { min-width: 20px; font-size: 12px; font-weight: 600; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+.ver-sub-link { padding: 5px 10px 5px 4px; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.75); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.ver-sub-link:hover { color: #fff; }
+
+/* ===== Fill outlook (Figma 16267:78252) =====
+   Nudges brands to keep every creator. No minimum, threshold or acceptance rate is ever shown.
+   Each state has a tone: it drives the bar's gradient and, until real art exists, the placeholder icon. */
+.modal { --ol-a: #c4b5ff; --ol-b: #7a5cfa; --ol-ink: #6546ea; }                           /* brand: still sourcing */
+.modal[data-ol-tone="good"]   { --ol-a: #8beab4; --ol-b: #00b44e; --ol-ink: #0c9a49; }   /* everyone kept */
+.modal[data-ol-tone="warn"]   { --ol-a: #fff1c5; --ol-b: #ffa143; --ol-ink: #d97a12; }
+.modal[data-ol-tone="danger"] { --ol-a: #ffb3ae; --ol-b: #e5484d; --ol-ink: #dc3d43; }
+
+.outlook { margin: -16px 0 -19px; }   /* 24px under the intro and 21px above the groups, instead of the body's 40px gaps */
+.olc { padding: 15.5px 15.5px 19.5px; background: #fff; border: 0.5px solid #e3e3e3; border-radius: 16px; }
+.olc-head { display: flex; align-items: center; gap: 16px; }
+/* Icon tile: white rounded square with a soft shadow */
+.ol-tile {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  background: #fff; border: 0.5px solid #eaeaea; box-shadow: 0 4px 14px 0 rgba(0,0,0,0.08); color: var(--ol-ink);
+}
+.ol-art { width: 25.625px; height: 25.625px; object-fit: cover; }
+.ol-art.glow { filter: drop-shadow(0 4px 4px rgba(184,34,230,0.25)); }
+.olc-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.olc-title { display: flex; align-items: center; gap: 12px; }
+.ol-title { font-size: 16px; font-weight: 600; line-height: normal; color: #1c1c1c; white-space: nowrap; }
+.ol-body { font-size: 14px; font-weight: 400; line-height: normal; color: #717171; }
+/* Info: says why keeping creators matters, on hover or focus */
+.ol-info { position: relative; flex: none; width: 20px; height: 20px; border-radius: 50%; }
+.ol-info::after {
+  content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 8px); z-index: 20; transform: translate(-50%, -4px);
+  width: max-content; max-width: 280px; padding: 8px 12px; border-radius: 8px; background: #1c1c1c;
+  font-size: 12px; font-weight: 400; line-height: 16px; color: #fff; text-align: left; white-space: normal;
+  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.ol-info:hover::after, .ol-info:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+/* Bar and count start at the text column (44px tile + 16px gap) */
+.olc-track { display: flex; flex-direction: column; gap: 12px; margin: 25px 0 0 60px; }
+.ol-bar { position: relative; display: block; height: 8px; border-radius: 100px; background: #f1f3f4; overflow: hidden; }
+.ol-bar i, .fo-line i {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 44px;
+  background: linear-gradient(to right, var(--ol-a), var(--ol-b)); transition: width .3s ease-out;
+}
+.olc-cap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 17px; }
+/* The count the bar shows: the brand's own number, never a target */
+.ol-kept { font-size: 14px; font-weight: 400; line-height: normal; color: #717171; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ol-kept b { font-weight: 500; color: #1c1c1c; }
+/* Restore is an underlined text link in brand purple, never a button */
+.ol-restore {
+  flex: none; font-size: 14px; font-weight: 500; line-height: normal; color: #7a5cfa; white-space: nowrap;
+  text-decoration: underline; text-underline-position: from-font; transition: color .15s;
+}
+.ol-restore:hover { color: #6546ea; }
+.ol-restore[hidden] { display: none; }
+
+/* --- Footer status: appears beside Approve once the card has scrolled out of view --- */
+.fo {
+  position: absolute; left: 32px; right: 308px; top: 50%; display: flex; align-items: center; gap: 12px;
+  transform: translateY(calc(-50% + 6px)); opacity: 0; visibility: hidden;
+  transition: opacity .2s ease-out, transform .25s ease-out, visibility 0s .25s;
+}
+/* Same icon as the card, without the tile behind it */
+.fo-ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--ol-ink); }
+.fo-ico .ol-art { width: 28px; height: 28px; }
+.fo-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fo .ol-title { font-size: 14px; }
+.fo-sub { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 13px; line-height: 18px; color: #717171; }
+.fo-sub > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo .ol-restore { font-size: 13px; }
+/* The footer's top edge doubles as the progress line */
+.fo-line { position: absolute; left: 0; right: 0; top: -1px; height: 3px; opacity: 0; transition: opacity .25s ease-out; }
+.fo-line i { border-radius: 0 100px 100px 0; }
+.modal.ol-docked .fo { opacity: 1; visibility: visible; transform: translateY(-50%); transition: opacity .2s ease-out, transform .25s ease-out; }
+.modal.ol-docked .fo-line { opacity: 1; }
